@@ -578,6 +578,11 @@ class AppSettings:
     def ignore_terminals(self, v: bool) -> None: self.set("hotkey/ignore_terminals", v)
 
     @property
+    def auto_clean_linebreaks(self) -> bool: return self.get_bool("text/auto_clean_linebreaks", True)
+    @auto_clean_linebreaks.setter
+    def auto_clean_linebreaks(self, v: bool) -> None: self.set("text/auto_clean_linebreaks", v)
+
+    @property
     def terminal_blocklist(self) -> List[str]:
         return [t.strip().lower() for t in self.get_str("hotkey/terminal_blocklist", self.DEFAULT_TERMINALS).split(",") if t.strip()]
     @terminal_blocklist.setter
@@ -770,6 +775,42 @@ def warmup_http_session() -> None:
 
 
 SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?;\u061F\u06D4\u3002\uFF01\uFF1F])\s+")
+_LIST_ITEM_RE = re.compile(
+    r"^(?:[\u2022\u25AA\u25AB\u25CF\u25CB\u25E6\u2023\u2043\u2219•▪▫●○◦‣⁃∙\-\*–—]\s+|\(?\d{1,3}[.)]\s+|\(?[a-zA-Z][.)]\s+)"
+)
+_LIGATURE_MAP = str.maketrans({
+    "\ufb00": "ff", "\ufb01": "fi", "\ufb02": "fl", "\ufb03": "ffi", "\ufb04": "ffl",
+    "\u00a0": " ", "\u202f": " ", "\u2009": " ", "\u00ad": "", "\u200b": "", "\ufeff": "",
+})
+
+
+def normalize_pdf_text(text: str) -> str:
+    """Clean hard PDF line breaks and hyphenation while preserving real paragraphs and lists."""
+    if not text:
+        return ""
+    s = text.translate(_LIGATURE_MAP).replace("\r\n", "\n").replace("\r", "\n")
+    # Rejoin hyphenated word splits across lines (e.g. "down-\nsample" -> "downsample")
+    s = re.sub(r"([A-Za-z])-\s*\n\s*([a-z])", r"\1\2", s)
+
+    paragraphs = re.split(r"\n[ \t]*\n+", s.strip())
+    out_paras: List[str] = []
+    for para in paragraphs:
+        raw_lines = [re.sub(r"[ \t]{2,}", " ", ln.strip()) for ln in para.splitlines()]
+        lines = [ln for ln in raw_lines if ln]
+        if not lines:
+            continue
+        merged: List[str] = [lines[0]]
+        for ln in lines[1:]:
+            prev = merged[-1]
+            # Keep newline before list items or after short standalone headings ending with ':'
+            is_new_list = bool(_LIST_ITEM_RE.match(ln))
+            is_short_heading = prev.endswith(":") and len(prev.split()) <= 6
+            if is_new_list or is_short_heading:
+                merged.append(ln)
+            else:
+                merged[-1] = f"{prev} {ln}"
+        out_paras.append("\n".join(merged))
+    return "\n\n".join(out_paras)
 
 
 def chunk_text(text: str, max_chars: int = 1800) -> List[Tuple[str, str]]:
@@ -2898,9 +2939,19 @@ class DictionaryTextEdit(QTextEdit):
     wordDoubleClicked = pyqtSignal(str, bool, QPoint)
     WORD_CLEAN_RE = re.compile(r"^[^\w]+|[^\w]+$", re.UNICODE)
 
-    def __init__(self, is_source: bool = True, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, is_source: bool = True, parent: Optional[QWidget] = None, auto_clean_cb: Optional[Callable[[], bool]] = None) -> None:
         super().__init__(parent)
         self.is_source = is_source
+        self._auto_clean_cb = auto_clean_cb
+
+    def insertFromMimeData(self, source: Any) -> None:
+        if self.is_source and source is not None and source.hasText():
+            txt = source.text()
+            if self._auto_clean_cb is None or self._auto_clean_cb():
+                txt = normalize_pdf_text(txt)
+            self.insertPlainText(txt)
+            return
+        super().insertFromMimeData(source)
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         super().mouseDoubleClickEvent(event)
@@ -3129,7 +3180,8 @@ class FloatingMiniTranslator(QWidget):
                 self.windowHandle().requestActivate()
 
     def set_clipboard_text(self, text: str) -> None:
-        self._src = (text or "").strip()
+        raw = (text or "").strip()
+        self._src = normalize_pdf_text(raw) if (raw and self.settings.auto_clean_linebreaks) else raw
         if self._src:
             self.src_lbl.setText(self._src.replace("\n", " ")[:140])
             self._retranslate()
@@ -3464,7 +3516,7 @@ class FedoraTranslatorWindow(QMainWindow):
         self.detected_lbl = QLabel("")
         st.addWidget(self.detected_lbl)
         sv.addLayout(st)
-        self.source_edit = DictionaryTextEdit(True)
+        self.source_edit = DictionaryTextEdit(True, auto_clean_cb=lambda: self.settings.auto_clean_linebreaks)
         self.source_edit.setPlaceholderText("Type or paste text (double-click any word for dictionary)...")
         self.source_edit.textChanged.connect(self._on_source_changed)
         self.source_edit.wordDoubleClicked.connect(self._on_word_double_clicked)
@@ -3674,8 +3726,12 @@ class FedoraTranslatorWindow(QMainWindow):
         cb_ig = QCheckBox("Ignore terminal windows")
         cb_ig.setChecked(self.settings.ignore_terminals)
         cb_ig.toggled.connect(lambda v: setattr(self.settings, "ignore_terminals", v))
+        cb_pdf = QCheckBox("Auto-fix PDF line breaks")
+        cb_pdf.setChecked(self.settings.auto_clean_linebreaks)
+        cb_pdf.toggled.connect(lambda v: setattr(self.settings, "auto_clean_linebreaks", v))
         opt_r.addWidget(cb_sc)
         opt_r.addWidget(cb_ig)
+        opt_r.addWidget(cb_pdf)
         opt_r.addStretch()
         g.addLayout(opt_r, 3, 1)
 
@@ -3764,6 +3820,8 @@ class FedoraTranslatorWindow(QMainWindow):
         txt = self.source_edit.toPlainText().strip()
         if not txt:
             return
+        if self.settings.auto_clean_linebreaks:
+            txt = normalize_pdf_text(txt)
         sig = (txt, self.current_source_code(), self.current_target_code())
         if not force and sig == self._last_sig:
             return
@@ -4115,6 +4173,8 @@ class FedoraTranslatorWindow(QMainWindow):
         if not t:
             t = _read_clipboard_once(False)
         if t:
+            if self.settings.auto_clean_linebreaks:
+                t = normalize_pdf_text(t)
             self.source_edit.setPlainText(t)
             self.toast.show_toast("Pasted")
             self.trigger_translation(True)
