@@ -1,4 +1,4 @@
-# Lumina Translate (v2.0.0)
+# Lumina Translate (v2.0.1)
 
 <p align="center">
   <img src="logo.png" alt="Lumina Translate Logo" width="128" />

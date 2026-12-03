@@ -22,6 +22,15 @@
   <launchable type="desktop-id">io.github.aliakareem.LuminaTranslate.desktop</launchable>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="2.0.1" date="2026-12-03">
+      <description>
+        <ul>
+          <li>Fixed UI layout distortion when translating long English paragraphs into Arabic</li>
+          <li>Forced XWayland (xcb) when available so Ctrl+C+C floating popup rises directly above all apps</li>
+          <li>Cleaned up header bar branding to Lumina Translate</li>
+        </ul>
+      </description>
+    </release>
     <release version="2.0.0" date="2026-12-03">
       <description>
         <ul>

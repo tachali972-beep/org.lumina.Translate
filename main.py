@@ -70,8 +70,8 @@ from PyQt6.QtGui import (
 from PyQt6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFrame,
     QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMainWindow,
-    QMenu, QMessageBox, QProgressBar, QPushButton, QScrollArea, QSpinBox,
-    QSplitter, QStatusBar, QSystemTrayIcon, QTabWidget, QTableWidget,
+    QMenu, QMessageBox, QProgressBar, QPushButton, QScrollArea, QSizePolicy,
+    QSpinBox, QSplitter, QStatusBar, QSystemTrayIcon, QTabWidget, QTableWidget,
     QTableWidgetItem, QTextBrowser, QTextEdit, QVBoxLayout, QWidget,
 )
 
@@ -1612,7 +1612,7 @@ class GnomeShortcutHelper:
                 arr = "[" + ", ".join(f"'{p}'" for p in paths) + "]"
                 subprocess.run(gs + ["set", cls.BASE_SCHEMA, "custom-keybindings", arr], timeout=4, check=False)
             schema_path = f"{cls.BASE_SCHEMA}.custom-keybinding:{cls.CUSTOM_PATH}"
-            subprocess.run(gs + ["set", schema_path, "name", "Fedora Translate Selection"], timeout=4, check=False)
+            subprocess.run(gs + ["set", schema_path, "name", "Lumina Translate Selection"], timeout=4, check=False)
             subprocess.run(gs + ["set", schema_path, "command", trigger_cmd], timeout=4, check=False)
             subprocess.run(gs + ["set", schema_path, "binding", binding], timeout=4, check=False)
             return True, f"GNOME global shortcut ({binding}) installed!"
@@ -3006,11 +3006,12 @@ class FloatingMiniTranslator(QWidget):
     wordLookupRequested = pyqtSignal(str, bool, QPoint)
 
     def __init__(self, settings: AppSettings, trans_mgr: TranslationManager, mark_cb: Callable[[], None], parent: Optional[QWidget] = None) -> None:
-        super().__init__(parent, Qt.WindowType.Window | Qt.WindowType.WindowStaysOnTopHint)
+        super().__init__(parent, Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
         self.setWindowTitle("Quick Translate (Ctrl+C+C)")
         self.settings, self.trans_mgr, self.mark_cb = settings, trans_mgr, mark_cb
         self.resize(*self.settings.popup_size)
         self._pinned, self._req_id, self._src, self._tgt_txt, self._det = False, -1, "", "", "auto"
+        self._drag_offset: Optional[QPoint] = None
         self._hide_timer = QTimer(self)
         self._hide_timer.setSingleShot(True)
         self._hide_timer.timeout.connect(lambda: self.hide() if not self._pinned else None)
@@ -3111,9 +3112,21 @@ class FloatingMiniTranslator(QWidget):
                 self.move(av.center().x() - self.width() // 2, av.center().y() - self.height() // 2)
             else:
                 self.move(min(max(av.left() + 12, pos.x() - 120), av.right() - self.width() - 12), min(pos.y() + 20, av.bottom() - self.height() - 12))
+        if self.isVisible():
+            self.hide()
         self.showNormal()
         self.raise_()
         self.activateWindow()
+        if self.windowHandle():
+            self.windowHandle().requestActivate()
+        QTimer.singleShot(35, self._ensure_on_top)
+
+    def _ensure_on_top(self) -> None:
+        if self.isVisible():
+            self.raise_()
+            self.activateWindow()
+            if self.windowHandle():
+                self.windowHandle().requestActivate()
 
     def set_clipboard_text(self, text: str) -> None:
         self._src = (text or "").strip()
@@ -3160,11 +3173,26 @@ class FloatingMiniTranslator(QWidget):
             self.hide()
 
     def mousePressEvent(self, e: QMouseEvent) -> None:
-        if e.button() == Qt.MouseButton.LeftButton and self.windowHandle() and hasattr(self.windowHandle(), "startSystemMove"):
-            self.windowHandle().startSystemMove()
+        if e.button() == Qt.MouseButton.LeftButton:
+            if self.windowHandle() and hasattr(self.windowHandle(), "startSystemMove"):
+                self.windowHandle().startSystemMove()
+                e.accept()
+                return
+            self._drag_offset = e.globalPosition().toPoint() - self.frameGeometry().topLeft()
             e.accept()
             return
         super().mousePressEvent(e)
+
+    def mouseMoveEvent(self, e: QMouseEvent) -> None:
+        if self._drag_offset is not None and (e.buttons() & Qt.MouseButton.LeftButton):
+            self.move(e.globalPosition().toPoint() - self._drag_offset)
+            e.accept()
+            return
+        super().mouseMoveEvent(e)
+
+    def mouseReleaseEvent(self, e: QMouseEvent) -> None:
+        self._drag_offset = None
+        super().mouseReleaseEvent(e)
 
 
 class OCRImageCanvas(QWidget):
@@ -3220,10 +3248,10 @@ class FirstRunWizardDialog(QDialog):
     def __init__(self, settings: AppSettings, hk: GlobalHotkeyController, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self.hk = hk
-        self.setWindowTitle("Welcome to Fedora Translate Studio")
+        self.setWindowTitle("Welcome to Lumina Translate")
         self.setFixedSize(520, 340)
         v = QVBoxLayout(self)
-        v.addWidget(QLabel("<h3>Welcome to Fedora Translate Studio</h3>"))
+        v.addWidget(QLabel("<h3>Welcome to Lumina Translate</h3>"))
         info = QLabel(
             "1. <b>Global Ctrl+C+C</b>: Press Ctrl+C twice within 450 ms anywhere for instant popup translation.<br><br>"
             "2. <b>Double-Click Dictionary</b>: Double-click any word to see parts of speech and clickable alternatives.<br><br>"
@@ -3348,7 +3376,6 @@ class FedoraTranslatorWindow(QMainWindow):
         top_f = QFrame()
         top_f.setObjectName("HeaderBar")
         tb = QHBoxLayout(top_f)
-        tb.addWidget(QLabel("<b>Fedora Translate Studio</b>"))
         tb.addWidget(QLabel("From:"))
         self.source_combo = QComboBox()
         self.source_combo.setEditable(True)
@@ -3429,6 +3456,7 @@ class FedoraTranslatorWindow(QMainWindow):
 
         sc = QFrame()
         sc.setObjectName("Card")
+        sc.setMinimumWidth(260)
         sv = QVBoxLayout(sc)
         st = QHBoxLayout()
         st.addWidget(QLabel("<b>SOURCE TEXT</b>"))
@@ -3462,11 +3490,15 @@ class FedoraTranslatorWindow(QMainWindow):
 
         tc = QFrame()
         tc.setObjectName("Card")
+        tc.setMinimumWidth(260)
         tv = QVBoxLayout(tc)
         tt = QHBoxLayout()
         tt.addWidget(QLabel("<b>TRANSLATION</b>"))
         tt.addStretch()
         self.phonetic_lbl = QLabel("")
+        self.phonetic_lbl.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.phonetic_lbl.setMaximumWidth(220)
+        self.phonetic_lbl.setStyleSheet("color:#94a3b8; font-size:12px;")
         tt.addWidget(self.phonetic_lbl)
         tv.addLayout(tt)
         self.target_edit = DictionaryTextEdit(False)
@@ -3494,10 +3526,14 @@ class FedoraTranslatorWindow(QMainWindow):
         sp.addWidget(tc)
 
         self.dict_inspector = DictionaryInspectorWidget()
-        self.dict_inspector.setMinimumWidth(290)
+        self.dict_inspector.setMinimumWidth(300)
         self.dict_inspector.alternativeClicked.connect(self._apply_alternative)
         self.dict_inspector.pronounceRequested.connect(self.tts_mgr.speak)
         sp.addWidget(self.dict_inspector)
+        sp.setStretchFactor(0, 4)
+        sp.setStretchFactor(1, 4)
+        sp.setStretchFactor(2, 3)
+        sp.setSizes([420, 440, 320])
         lay.addWidget(sp)
         return w
 
@@ -3748,7 +3784,9 @@ class FedoraTranslatorWindow(QMainWindow):
             return
         apply_text_direction(self.target_edit, res.target_lang, res.translated_text)
         self.target_edit.setPlainText(res.translated_text)
-        self.phonetic_lbl.setText(f"/{res.phonetic}/" if res.phonetic else "")
+        show_phon = bool(res.phonetic) and len(res.source_text.split()) <= 4 and len(res.phonetic) <= 45
+        self.phonetic_lbl.setText(f"/{res.phonetic}/" if show_phon else "")
+        self.phonetic_lbl.setToolTip(res.phonetic if show_phon else "")
         if res.detected_lang:
             self._last_det = res.detected_lang
         self.latency_lbl.setText(f"Done ({'cached' if res.from_cache else f'{res.elapsed_ms}ms'})")
@@ -4128,7 +4166,7 @@ class FedoraTranslatorWindow(QMainWindow):
 # 7. APPLICATION ENTRY POINT
 # =============================================================================
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Fedora Translate Studio")
+    parser = argparse.ArgumentParser(description="Lumina Translate")
     parser.add_argument("--minimized", action="store_true")
     parser.add_argument("--region-ocr", action="store_true")
     parser.add_argument("--selection", action="store_true")
@@ -4145,7 +4183,7 @@ def main() -> int:
         os.environ["QT_WAYLAND_DECORATION"] = "adwaita"
     if sys.platform.startswith("linux") and os.environ.get("DISPLAY"):
         qs = QSettings("FedoraTranslateStudio", "FedoraTranslateStudio")
-        if qs.value("system/force_xwayland", True) in (True, "true", "True", "1", 1) and "QT_QPA_PLATFORM" not in os.environ:
+        if qs.value("system/force_xwayland", True) in (True, "true", "True", "1", 1):
             os.environ["QT_QPA_PLATFORM"] = "xcb"
 
     app = QApplication([sys.argv[0]] + qt_args)

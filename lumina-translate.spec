@@ -1,5 +1,5 @@
 Name:           lumina-translate
-Version:        2.0.0
+Version:        2.0.1
 Release:        1%{?dist}
 Summary:        Modern Linux desktop translator, OCR image translator, and dictionary
 
