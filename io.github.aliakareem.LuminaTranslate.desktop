@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=Lumina Translate
-Comment=Modern Linux Desktop Translator, OCR and Dictionary
+Comment=Fast Desktop Translator, OCR Image Studio & Dictionary (Ctrl+C+C)
 Exec=luminatranslate
 Icon=io.github.aliakareem.LuminaTranslate
 Terminal=false

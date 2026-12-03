@@ -2,21 +2,22 @@
 <component type="desktop-application">
   <id>io.github.aliakareem.LuminaTranslate</id>
   <name>Lumina Translate</name>
-  <summary>Modern Linux desktop translator, OCR image translator, and dictionary</summary>
+  <summary>Fast desktop translator, OCR image studio, and dictionary</summary>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>MIT</project_license>
+  <project_license>GPL-3.0-or-later</project_license>
   <developer id="io.github.tachali972-beep">
     <name>Ali Ammar</name>
   </developer>
   <url type="homepage">https://github.com/tachali972-beep/org.lumina.Translate</url>
   <url type="bugtracker">https://github.com/tachali972-beep/org.lumina.Translate/issues</url>
   <description>
-    <p>Lumina Translate is a fast, modern Linux desktop translator, OCR image translator, batch document translator, and dictionary with global Ctrl+C+C support on Fedora Wayland.</p>
+    <p>Lumina Translate is a fast, modern desktop translation suite built for researchers, students, and everyday multilingual workflows on Linux and Windows. It combines instant system-wide Ctrl+C+C popup translation, intelligent PDF line-break repair, built-in OCR image translation, batch document processing, an interactive word dictionary, and cached text-to-speech in a sleek RTL-aware interface.</p>
     <ul>
-      <li>Instant global Ctrl+C+C floating translation popup</li>
-      <li>Image translation (OCR) with native Wayland screen region capture</li>
-      <li>Batch translation for TXT, Markdown, SRT, VTT, HTML, PDF, and XLSX files</li>
-      <li>Built-in dictionary inspector and text-to-speech playback</li>
+      <li>Instant global Ctrl+C+C floating translation popup with Wayland and XWayland support</li>
+      <li>Automatic PDF line-break and hyphenation normalization for clean, continuous translations</li>
+      <li>Built-in Image OCR translation with smart line merging, native Wayland Portal screen capture, and translated image overlays</li>
+      <li>Batch document translation for TXT, Markdown, SRT, VTT, HTML, DOCX, PDF, XLSX, and EPUB files</li>
+      <li>Interactive double-click dictionary with clickable alternatives and cached text-to-speech</li>
     </ul>
   </description>
   <launchable type="desktop-id">io.github.aliakareem.LuminaTranslate.desktop</launchable>
@@ -25,8 +26,9 @@
     <release version="2.0.2" date="2026-12-03">
       <description>
         <ul>
-          <li>Added automatic PDF line-break and hyphenation normalization in Ctrl+C+C popup, paste, and translator</li>
-          <li>Added Settings toggle for automatic PDF line-break cleanup</li>
+          <li>Added automatic PDF line-break and hyphenation normalization across popup, paste, and translator</li>
+          <li>Added full Windows support with native TTS and automated Windows and Linux releases</li>
+          <li>Polished professional English application metadata and documentation</li>
         </ul>
       </description>
     </release>
@@ -34,18 +36,16 @@
       <description>
         <ul>
           <li>Fixed UI layout distortion when translating long English paragraphs into Arabic</li>
-          <li>Forced XWayland (xcb) when available so Ctrl+C+C floating popup rises directly above all apps</li>
-          <li>Cleaned up header bar branding to Lumina Translate</li>
+          <li>Improved XWayland popup raising so Ctrl+C+C appears directly above active applications</li>
         </ul>
       </description>
     </release>
     <release version="2.0.0" date="2026-12-03">
       <description>
         <ul>
-          <li>Fixed global Ctrl+C+C popup translation on Fedora Wayland with one-click udev uaccess permission and GNOME shortcut IPC</li>
-          <li>Added built-in image translation (OCR) with smart line merging and native Wayland Portal screen capture</li>
-          <li>Added resilient multi-endpoint translation failover against HTTP 429 rate limits</li>
-          <li>New 512x512 app icon and updated dark/light UI</li>
+          <li>Rewrote global Ctrl+C+C detection on Fedora Wayland with one-click udev uaccess permission and GNOME shortcut IPC</li>
+          <li>Added built-in RapidOCR image translation with smart line merging and native Wayland Portal screen capture</li>
+          <li>Added resilient multi-endpoint translation failover and a new 512x512 app icon</li>
         </ul>
       </description>
     </release>

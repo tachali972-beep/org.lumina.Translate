@@ -1,9 +1,9 @@
 Name:           lumina-translate
 Version:        2.0.2
 Release:        1%{?dist}
-Summary:        Modern Linux desktop translator, OCR image translator, and dictionary
+Summary:        Fast desktop translator, OCR image studio, and dictionary
 
-License:        MIT
+License:        GPL-3.0-or-later
 URL:            https://github.com/tachali972-beep/org.lumina.Translate
 Source0:        %{url}/archive/refs/tags/%{version}.tar.gz
 
