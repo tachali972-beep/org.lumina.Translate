@@ -9,11 +9,21 @@
     <name>Ali Ammar</name>
   </developer>
   <description>
-    <p>A fast, modern desktop translator and dictionary built for Linux supporting instant hotkeys and text-to-speech.</p>
+    <p>Lumina Translate (Fedora Translate Studio) is a fast, modern Linux desktop translator, OCR image translator, batch document translator, and dictionary with global Ctrl+C+C support on Fedora Wayland.</p>
   </description>
   <launchable type="desktop-id">io.github.aliakareem.LuminaTranslate.desktop</launchable>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="2.0.0" date="2026-12-03">
+      <description>
+        <ul>
+          <li>Fixed global Ctrl+C+C popup translation on Fedora Wayland (evdev + one-click udev uaccess + GNOME shortcut IPC)</li>
+          <li>Built-in RapidOCR image translation with smart line merging and native Wayland Portal screen region capture</li>
+          <li>Multi-endpoint translation fallback against HTTP 429 rate limits</li>
+          <li>New professional app icon and modern dark/light UI</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-11-04"/>
   </releases>
 </component>
