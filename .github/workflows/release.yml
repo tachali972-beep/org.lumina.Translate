@@ -1,0 +1,136 @@
+name: Build & Release (Windows + Linux)
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version tag (e.g. 2.0.2)'
+        required: true
+        default: '2.0.2'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Windows (.exe)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build LuminaTranslate.exe with PyInstaller
+        run: |
+          python -m PyInstaller `
+            --noconfirm `
+            --clean `
+            --onedir `
+            --windowed `
+            --name LuminaTranslate `
+            --icon logo.ico `
+            --add-data "logo.png;." `
+            --collect-all rapidocr_onnxruntime `
+            --hidden-import pynput.keyboard._win32 `
+            --hidden-import pynput.mouse._win32 `
+            main.py
+
+      - name: Package Windows ZIP
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } else { "${{ inputs.version }}" }
+          $pkg = "LuminaTranslate_Windows_v$tag"
+          New-Item -ItemType Directory -Force -Path $pkg | Out-Null
+          Copy-Item -Recurse -Force "dist/LuminaTranslate/*" "$pkg/"
+          Copy-Item -Force "logo.png","README.md","LICENSE" "$pkg/"
+          Compress-Archive -Path "$pkg" -DestinationPath "LuminaTranslate_Windows_v$tag.zip" -Force
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: LuminaTranslate_Windows_*.zip
+
+  build-linux:
+    name: Build Linux (.tar.gz)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build LuminaTranslate for Linux with PyInstaller
+        run: |
+          python -m PyInstaller \
+            --noconfirm \
+            --clean \
+            --onedir \
+            --windowed \
+            --name LuminaTranslate \
+            --icon logo.png \
+            --add-data "logo.png:." \
+            --collect-all rapidocr_onnxruntime \
+            --hidden-import PyQt6.QtDBus \
+            --hidden-import evdev \
+            --hidden-import pynput.keyboard._xorg \
+            --hidden-import pynput.mouse._xorg \
+            main.py
+
+      - name: Package Linux tar.gz
+        run: |
+          TAG="${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}"
+          PKG="LuminaTranslate_v${TAG}"
+          mkdir -p "${PKG}"
+          cp -a dist/LuminaTranslate "${PKG}/"
+          cp -f logo.png install.sh io.github.aliakareem.LuminaTranslate.desktop io.github.aliakareem.LuminaTranslate.metainfo.xml "${PKG}/"
+          chmod +x "${PKG}/install.sh"
+          tar -czf "LuminaTranslate_Linux_v${TAG}.tar.gz" "${PKG}"
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-release
+          path: LuminaTranslate_Linux_*.tar.gz
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-windows, build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create GitHub Release with Windows & Linux builds
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}
+          name: Lumina Translate v${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}
+          generate_release_notes: true
+          files: |
+            release-assets/LuminaTranslate_Windows_*.zip
+            release-assets/LuminaTranslate_Linux_*.tar.gz

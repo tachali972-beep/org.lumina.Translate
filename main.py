@@ -135,10 +135,13 @@ def safe_emit(sig: Any, *args: Any) -> None:
 
 def get_ipc_socket_path() -> str:
     runtime = os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()
-    return os.path.join(runtime, f"fedora-translate-studio-{os.getuid()}.sock")
+    uid = os.getuid() if hasattr(os, "getuid") else (os.environ.get("USERNAME") or "user")
+    return os.path.join(runtime, f"fedora-translate-studio-{uid}.sock")
 
 
 def send_ipc_command(command: str, timeout: float = 0.6) -> bool:
+    if not hasattr(socket, "AF_UNIX") or sys.platform.startswith("win"):
+        return False
     sock_path = get_ipc_socket_path()
     if not os.path.exists(sock_path):
         return False
@@ -164,6 +167,8 @@ class SingleInstanceServer(QObject):
         self._thread: Optional[threading.Thread] = None
 
     def start(self) -> None:
+        if not hasattr(socket, "AF_UNIX") or sys.platform.startswith("win"):
+            return
         self.stop()
         self._stop_ev.clear()
         try:
@@ -1364,6 +1369,26 @@ class TTSManager(QObject):
             return rid != self._gen_id
 
     def play_file_blocking(self, filepath: str, rid: int) -> bool:
+        if sys.platform.startswith("win"):
+            try:
+                import ctypes
+                mci = ctypes.windll.winmm.mciSendStringW
+                alias = f"lumina_tts_{rid}"
+                mci(f'open "{filepath}" type mpegvideo alias {alias}', None, 0, 0)
+                mci(f"play {alias}", None, 0, 0)
+                buf = ctypes.create_unicode_buffer(128)
+                while True:
+                    if self.is_cancelled(rid):
+                        break
+                    mci(f"status {alias} mode", buf, 128, 0)
+                    if buf.value.strip().lower() != "playing":
+                        break
+                    time.sleep(0.05)
+                mci(f"stop {alias}", None, 0, 0)
+                mci(f"close {alias}", None, 0, 0)
+                return True
+            except Exception:
+                pass
         for exe, args in (
             ("mpv", ["--no-video", "--really-quiet", filepath]),
             ("ffplay", ["-nodisp", "-autoexit", "-loglevel", "quiet", filepath]),
@@ -1936,7 +1961,7 @@ class GlobalHotkeyController(QObject):
                     pass
 
     def _try_start_pynput(self) -> bool:
-        if not os.environ.get("DISPLAY"):
+        if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
             return False
         try:
             from pynput import keyboard as pkb
