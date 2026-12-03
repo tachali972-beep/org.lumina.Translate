@@ -2,14 +2,22 @@
 <component type="desktop-application">
   <id>io.github.aliakareem.LuminaTranslate</id>
   <name>Lumina Translate</name>
-  <summary>Modern Standalone Linux Desktop Translator and Dictionary</summary>
+  <summary>Modern Linux desktop translator, OCR image translator, and dictionary</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
-  <developer id="io.github.aliakareem">
+  <developer id="io.github.tachali972-beep">
     <name>Ali Ammar</name>
   </developer>
+  <url type="homepage">https://github.com/tachali972-beep/org.lumina.Translate</url>
+  <url type="bugtracker">https://github.com/tachali972-beep/org.lumina.Translate/issues</url>
   <description>
-    <p>Lumina Translate (Fedora Translate Studio) is a fast, modern Linux desktop translator, OCR image translator, batch document translator, and dictionary with global Ctrl+C+C support on Fedora Wayland.</p>
+    <p>Lumina Translate is a fast, modern Linux desktop translator, OCR image translator, batch document translator, and dictionary with global Ctrl+C+C support on Fedora Wayland.</p>
+    <ul>
+      <li>Instant global Ctrl+C+C floating translation popup</li>
+      <li>Image translation (OCR) with native Wayland screen region capture</li>
+      <li>Batch translation for TXT, Markdown, SRT, VTT, HTML, PDF, and XLSX files</li>
+      <li>Built-in dictionary inspector and text-to-speech playback</li>
+    </ul>
   </description>
   <launchable type="desktop-id">io.github.aliakareem.LuminaTranslate.desktop</launchable>
   <content_rating type="oars-1.1" />
@@ -17,10 +25,10 @@
     <release version="2.0.0" date="2026-12-03">
       <description>
         <ul>
-          <li>Fixed global Ctrl+C+C popup translation on Fedora Wayland (evdev + one-click udev uaccess + GNOME shortcut IPC)</li>
-          <li>Built-in RapidOCR image translation with smart line merging and native Wayland Portal screen region capture</li>
-          <li>Multi-endpoint translation fallback against HTTP 429 rate limits</li>
-          <li>New professional app icon and modern dark/light UI</li>
+          <li>Fixed global Ctrl+C+C popup translation on Fedora Wayland with one-click udev uaccess permission and GNOME shortcut IPC</li>
+          <li>Added built-in image translation (OCR) with smart line merging and native Wayland Portal screen capture</li>
+          <li>Added resilient multi-endpoint translation failover against HTTP 429 rate limits</li>
+          <li>New 512x512 app icon and updated dark/light UI</li>
         </ul>
       </description>
     </release>

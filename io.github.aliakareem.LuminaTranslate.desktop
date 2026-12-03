@@ -1,8 +1,10 @@
 [Desktop Entry]
 Name=Lumina Translate
-Comment=Modern Standalone Linux Desktop Translator & Dictionary
+Comment=Modern Linux Desktop Translator, OCR and Dictionary
 Exec=luminatranslate
 Icon=io.github.aliakareem.LuminaTranslate
 Terminal=false
 Type=Application
-Categories=Utility;Education;
+Categories=Utility;
+Keywords=translate;translator;dictionary;ocr;arabic;english;
+StartupWMClass=Lumina Translate

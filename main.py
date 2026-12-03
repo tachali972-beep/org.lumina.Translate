@@ -3258,6 +3258,8 @@ def get_app_icon(accent: str = "#6366f1", size: int = 24) -> QIcon:
         candidates.append(Path(meipass) / "logo.png")
     candidates.append(Path(sys.executable).resolve().parent / "logo.png")
     candidates.append(Path(__file__).resolve().parent / "logo.png")
+    candidates.append(Path("/usr/share/lumina-translate/logo.png"))
+    candidates.append(Path("/usr/share/icons/hicolor/512x512/apps/io.github.aliakareem.LuminaTranslate.png"))
     candidates.append(Path("/app/share/icons/hicolor/512x512/apps/io.github.aliakareem.LuminaTranslate.png"))
     for p in candidates:
         if p.is_file():

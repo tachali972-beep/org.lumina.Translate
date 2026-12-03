@@ -20,5 +20,6 @@ New Text Document*.txt
 gemini-code-*.txt
 flatpak-builder-tools/
 *.spec
+!lumina-translate.spec
 .vscode/
 .DS_Store
